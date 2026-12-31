@@ -140,6 +140,20 @@ def test_blank_page_image_is_invalid(samples, tmp_path):
     assert "第 2 頁：" in _invalid(src, F.PDF, outputs, F.PNG).user_message
 
 
+def test_dense_line_drawing_page_is_not_flagged(tmp_path):
+    """實際案例：架構圖投影片（密集細框與小字）轉 JPG 被誤判為「差異過大」。
+    參考圖若直接畫成縮圖，PDFium 會把細線與文字畫得較粗較黑（此頁舊方法差異約 41）；
+    改為以輸出解析度繪製後再縮小，差異只剩 JPG 壓縮損失。"""
+    src = tmp_path / "dense.pdf"
+    b = PdfBuilder().new_page(960, 540)
+    for i in range(0, 900, 60):
+        for j in range(0, 480, 40):
+            b.rect((30 + i, 30 + j, 80 + i, 62 + j))
+            b.text(34 + i, 36 + j, "EC2 t3\nAZ-1a", size=6)
+    b.save(src)
+    assert len(run(src, tmp_path / "out", F.PDF, F.JPG)) == 1   # run 內含內容比對，誤判會拋出例外
+
+
 def test_damaged_page_image_is_invalid(samples, tmp_path):
     src = samples[("pdf", "rich")]
     outputs = run(src, tmp_path, F.PDF, F.JPG)

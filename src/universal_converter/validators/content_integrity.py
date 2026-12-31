@@ -354,9 +354,11 @@ def _check_pdf_to_images(src: Path, outputs: list[Path]) -> None:
             raise IncompleteOutputError(MSG_IMAGE_COUNT.format(src=len(doc), out=len(outputs)))
         for n, out in enumerate(outputs):
             actual = _load_rgb(out)
-            size = _thumb_size(*actual.size)
             page = doc[n]
-            _compare_pictures(pdf_engine.render_to_size(page, size), actual, f"第 {n + 1} 頁：")
+            # 參考圖以與輸出相同的解析度繪製，兩者再用同一方式縮小比對。
+            # 不可直接畫成縮圖：PDFium 在極小尺寸下會把細線與文字畫得較粗較黑，
+            # 線條密集的頁面（例如架構圖）平均差異可達 10，造成誤判。
+            _compare_pictures(pdf_engine.render_to_size(page, actual.size), actual, f"第 {n + 1} 頁：")
             page.close()
 
 
