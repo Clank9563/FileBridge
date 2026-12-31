@@ -1,0 +1,56 @@
+"""系統共用列舉：格式、轉換能力狀態、驗證狀態、錯誤分類、任務狀態。"""
+from enum import Enum
+
+
+class DocFormat(str, Enum):
+    PDF = "pdf"
+    DOCX = "docx"
+    XLSX = "xlsx"
+    PPTX = "pptx"
+    MD = "md"
+    TXT = "txt"
+    HTML = "html"
+    CSV = "csv"
+    PNG = "png"
+    JPG = "jpg"
+    DOC = "doc"
+    PPT = "ppt"
+    WEBP = "webp"
+
+
+class CapabilityStatus(str, Enum):
+    ENABLED = "ENABLED"
+    ENABLED_WITH_WARNING = "ENABLED_WITH_WARNING"
+    DISABLED = "DISABLED"
+
+
+class ValidationStatus(str, Enum):
+    NOT_CHECKED = "NOT_CHECKED"
+    VALID = "VALID"
+    VALID_WITH_WARNING = "VALID_WITH_WARNING"
+    INVALID = "INVALID"
+    INCOMPLETE = "INCOMPLETE"
+
+
+class ErrorCode(str, Enum):
+    UNSUPPORTED_FORMAT = "UNSUPPORTED_FORMAT"
+    INVALID_FILE = "INVALID_FILE"
+    CORRUPTED_FILE = "CORRUPTED_FILE"
+    PASSWORD_PROTECTED = "PASSWORD_PROTECTED"
+    ENGINE_NOT_AVAILABLE = "ENGINE_NOT_AVAILABLE"
+    CONVERSION_FAILED = "CONVERSION_FAILED"
+    VALIDATION_FAILED = "VALIDATION_FAILED"
+    OUTPUT_PERMISSION_DENIED = "OUTPUT_PERMISSION_DENIED"
+    INSUFFICIENT_DISK_SPACE = "INSUFFICIENT_DISK_SPACE"
+    TIMEOUT = "TIMEOUT"
+    CANCELLED = "CANCELLED"
+    INTERNAL_ERROR = "INTERNAL_ERROR"
+
+
+class TaskStatus(str, Enum):
+    PENDING = "PENDING"
+    RUNNING = "RUNNING"
+    COMPLETED = "COMPLETED"
+    COMPLETED_WITH_WARNING = "COMPLETED_WITH_WARNING"
+    FAILED = "FAILED"
+    CANCELLED = "CANCELLED"

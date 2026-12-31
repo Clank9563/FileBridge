@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "universal-document-converter"
+version = "0.1.0"
+description = "Windows 桌面文件轉換工具，以轉換能力白名單與實際輸出驗證為核心。"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = [
+    "PySide6>=6.6",
+    "pypdfium2>=5.0",  # PDF 讀取、渲染與建立（PDFium；BSD-3-Clause / Apache-2.0）
+    "pypdf>=4.0",
+    "python-docx>=1.1",
+    "openpyxl>=3.1",
+    "python-pptx>=1.0",
+    "Pillow>=10.0",
+    "Markdown>=3.5",
+    "beautifulsoup4>=4.12",
+    "olefile>=0.46",  # 辨識 DOC / PPT（OLE2）及加密 OOXML
+]
+
+[project.optional-dependencies]
+dev = [
+    # reportlab（BSD）只在測試中用來產生 PDF 樣本，不隨程式散布
+    "reportlab>=4.0",
+    "pytest>=8.0",
+    "pytest-qt>=4.4",
+    "pyinstaller>=6.0",
+]
+
+[project.scripts]
+udc-envcheck = "universal_converter.utils.environment:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = [
+    "requires_libreoffice: 需要實際安裝 LibreOffice 才能執行的測試",
+]
