@@ -218,3 +218,30 @@ def image_matrices(page) -> list[tuple[float, ...]]:
         elif op == b"Do":
             found.append(ctm)
     return found
+
+
+def text_origins(page) -> list[tuple[float, float, str]]:
+    """每一段繪製文字（Tj／TJ）的起點座標與內容，以 pypdf 讀取（不經過產品使用的 PDFium）。"""
+    origins = []
+
+    def visit(text, cm, tm, font_dict, font_size):
+        if text.strip():
+            x = tm[4] * cm[0] + tm[5] * cm[2] + cm[4]
+            y = tm[4] * cm[1] + tm[5] * cm[3] + cm[5]
+            origins.append((x, y, text))
+
+    page.extract_text(visitor_text=visit)
+    return origins
+
+
+def stacked_text(path: Path | str, tolerance: float = 0.5) -> list[tuple[str, str]]:
+    """起點幾乎相同、內容卻不同的文字段落（文字疊印在同一位置）。"""
+    found = []
+    for page in open_pdf(path).pages:
+        seen: dict[tuple[int, int], str] = {}
+        for x, y, text in text_origins(page):
+            key = (round(x / tolerance), round(y / tolerance))
+            if key in seen and seen[key].strip() != text.strip():
+                found.append((seen[key], text))
+            seen.setdefault(key, text)
+    return found

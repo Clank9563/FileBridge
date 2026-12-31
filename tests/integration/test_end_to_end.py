@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 
+from pdf_tools import stacked_text
 from universal_converter.core.conversion_manager import ConversionTask, new_task_id
 from universal_converter.core.conversion_matrix import VERIFIED
 from universal_converter.gui.app import create_manager
@@ -92,6 +93,9 @@ KNOWN_REFUSALS = {
     (F.DOCX, F.PDF, "special"): "文字互相重疊",
     (F.XLSX, F.PDF, "special"): "被截斷",
 }
+# 文字重疊是否發生取決於電腦上的字型（GitHub 的 Windows 主機就不會發生）。沒有被拒絕時，
+# 改為一般成功的檢查，並以 pypdf 讀出每段文字的起點獨立確認真的沒有疊印，避免是偵測漏掉。
+FONT_DEPENDENT = {(F.DOCX, F.PDF, "special")}
 
 
 def test_every_verified_pair_is_covered():
@@ -109,7 +113,10 @@ def test_verified_pair_end_to_end(manager, samples, lo_samples, tmp_path, source
     v, r = _run(manager, src, target, tmp_path / "out")
     assert v.is_usable and v.detected_format == source, v.message
     refusal = KNOWN_REFUSALS.get((source, target, kind))
-    if refusal:
+    if refusal and r.succeeded and (source, target, kind) in FONT_DEPENDENT:
+        _assert_success(manager, r, source, target, tmp_path / "out")
+        assert all(stacked_text(p) == [] for p in r.outputs), "輸出有文字疊印，重疊偵測卻沒有拒絕"
+    elif refusal:
         assert r.status == TaskStatus.FAILED and r.error_code == ErrorCode.VALIDATION_FAILED, r.message
         assert r.validation_status == ValidationStatus.INVALID and refusal in r.message
         assert not any((tmp_path / "out").iterdir())

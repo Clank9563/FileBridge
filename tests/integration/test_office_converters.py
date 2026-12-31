@@ -15,7 +15,7 @@ from bs4 import BeautifulSoup
 
 import factory
 from convert_helpers import pdf_text, run, same_chars, squash
-from pdf_tools import image_count, open_pdf, page_text, page_texts
+from pdf_tools import image_count, open_pdf, page_text, page_texts, stacked_text
 from universal_converter.converters.office_converter import MSG_ALL_SHEETS_EMPTY
 from universal_converter.models.enums import DocFormat as F, ErrorCode
 from universal_converter.models.errors import ConverterError
@@ -134,12 +134,18 @@ class TestToPdf:
 
     def test_libreoffice_overlapping_text_is_rejected(self, samples, tmp_path):
         """已實測：段落混用中文與韓文且未指定東亞字型時，LibreOffice 會把韓文疊在行首的文字上。
-        這種輸出無法閱讀，必須判為驗證失敗，不得交付。"""
+        這種輸出無法閱讀，必須判為驗證失敗，不得交付。
+
+        是否發生取決於電腦上的字型（GitHub 的 Windows 主機就不會發生）。沒有被拒絕時，
+        以 pypdf 讀出每段文字的起點獨立確認真的沒有疊印，避免是偵測漏掉。"""
         from universal_converter.validators.pdf_integrity import MSG_OVERLAP
-        with pytest.raises(ConverterError) as exc:
-            run(samples[("docx", "special")], tmp_path / "out", F.DOCX, F.PDF)
-        assert exc.value.code == ErrorCode.VALIDATION_FAILED
-        assert exc.value.user_message == MSG_OVERLAP
+        try:
+            [out] = run(samples[("docx", "special")], tmp_path / "out", F.DOCX, F.PDF, integrity_warnings=[])
+        except ConverterError as exc:
+            assert exc.code == ErrorCode.VALIDATION_FAILED
+            assert exc.user_message == MSG_OVERLAP
+        else:
+            assert stacked_text(out) == [], "輸出有文字疊印，重疊偵測卻沒有拒絕"
 
     def test_hidden_sheet_not_printed(self, tmp_path):
         """與警告說明一致：PDF 依列印邏輯輸出，隱藏工作表不會出現。"""
