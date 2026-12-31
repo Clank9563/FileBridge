@@ -22,8 +22,12 @@ jobs:
   build:
     runs-on: windows-latest
     timeout-minutes: 240
+    env:
+      # GitHub 的 Windows 主機是英文系統編碼（cp1252），Python 印出中文會當掉；一律改用 UTF-8
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 確認標籤與程式版本一致
         if: startsWith(github.ref, 'refs/tags/v')
@@ -34,7 +38,7 @@ jobs:
             throw "標籤 ${{ github.ref_name }} 與 APP_VERSION $version 不一致"
           }
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10.4.2
 
       - name: 建立 Python 環境
         run: |
@@ -42,24 +46,24 @@ jobs:
           uv pip install --python .venv\Scripts\python.exe -e ".[dev]"
 
       - name: 準備隨附的 LibreOffice（下載官方 MSI 並驗證 SHA-256）
-        run: .venv\Scripts\python.exe scripts\prepare_libreoffice.py
+        run: pwsh .github/ci-run.ps1 .venv\Scripts\python.exe scripts\prepare_libreoffice.py
 
       # 全部測試一次執行佔用的記憶體較多，依資料夾分兩次執行
       - name: 測試：unit、security、gui
-        run: .venv\Scripts\python.exe -m pytest -q -p no:cacheprovider tests\unit tests\security tests\gui
+        run: pwsh .github/ci-run.ps1 .venv\Scripts\python.exe -m pytest -q -p no:cacheprovider tests\unit tests\security tests\gui
 
       - name: 測試：integration
-        run: .venv\Scripts\python.exe -m pytest -q -p no:cacheprovider tests\integration
+        run: pwsh .github/ci-run.ps1 .venv\Scripts\python.exe -m pytest -q -p no:cacheprovider tests\integration
 
       - name: 建置 exe（含 exe 自我測試）
-        run: .venv\Scripts\python.exe scripts\build_exe.py
+        run: pwsh .github/ci-run.ps1 .venv\Scripts\python.exe scripts\build_exe.py
 
       - name: 發佈驗證
-        run: .venv\Scripts\python.exe scripts\verify_release.py
+        run: pwsh .github/ci-run.ps1 .venv\Scripts\python.exe scripts\verify_release.py
 
       - name: 上傳未簽章的建置結果
         id: upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: FileBridge-unsigned
           path: dist/FileBridge
@@ -68,7 +72,7 @@ jobs:
       - name: SignPath 簽章（需要人工核准）
         id: sign
         if: vars.SIGNPATH_ORGANIZATION_ID != ''
-        uses: signpath/github-action-submit-signing-request@v1
+        uses: signpath/github-action-submit-signing-request@v3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
@@ -93,7 +97,7 @@ jobs:
           "signed=$(Test-Path signed)" >> $env:GITHUB_OUTPUT
 
       - name: 上傳發佈用的 zip
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: FileBridge-release
           path: ${{ steps.package.outputs.zip }}
