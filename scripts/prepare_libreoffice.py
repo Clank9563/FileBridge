@@ -90,6 +90,9 @@ def assemble(admin_dir: Path, target: Path) -> None:
         if font.is_file():
             shutil.copy2(font, fonts_dst / font.name)
     trim(staging)
+    # 不隨附 Python 快取檔：內容會隨建置電腦的系統語言而不同（例如中文系統才有 cp950 的快取）
+    for cache in list(staging.rglob("__pycache__")):
+        shutil.rmtree(cache)
     if not (staging / "program" / "soffice.exe").is_file():
         raise SystemExit("整理後找不到 program/soffice.exe")
     if target.exists():

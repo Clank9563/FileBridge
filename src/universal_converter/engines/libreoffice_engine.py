@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import queue
 import shutil
 import subprocess
@@ -113,9 +114,12 @@ class LibreOfficeEngine:
             if infilter:
                 cmd.append(f"--infilter={infilter}")
             cmd += ["--convert-to", convert_to, "--outdir", str(out_dir), str(src_copy)]
+            # LibreOffice 內建的 Python 會把用到的模組編譯成 .pyc 寫進程式資料夾（例如英文系統的 cp1252 編碼），
+            # 違反「不寫入程式資料夾」；一律不寫快取
+            env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
             try:
                 proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                        creationflags=_NO_WINDOW)
+                                        creationflags=_NO_WINDOW, env=env)
             except OSError as exc:   # 例如 LibreOffice 在程式啟動後被移除或被防毒軟體隔離
                 self.discard(job)
                 raise ConverterError(ErrorCode.ENGINE_NOT_AVAILABLE, "無法啟動 LibreOffice，程式元件可能已損壞或被移除。",

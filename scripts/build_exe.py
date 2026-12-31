@@ -94,7 +94,8 @@ def main() -> int:
     subprocess.run([str(pyinstaller), str(ROOT / "udc.spec"), "--noconfirm", "--log-level", "WARN"],
                    cwd=ROOT, check=True)
     # LibreOffice 放在 exe 旁（不放進 _internal），保持其原本的目錄結構
-    shutil.copytree(LO_SRC, DIST / "LibreOffice", dirs_exist_ok=True)
+    shutil.copytree(LO_SRC, DIST / "LibreOffice", dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns("__pycache__"))   # 開發或測試時產生的 Python 快取不隨附
     collect_licenses(DIST)
     print("在 exe 上執行自我測試…")
     # exe 是視窗程式（沒有主控台），自我測試結果寫入檔案後再印出
